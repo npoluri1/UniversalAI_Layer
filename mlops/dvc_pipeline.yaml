@@ -1,0 +1,49 @@
+stages:
+  prepare:
+    cmd: python scripts/data/prepare_dataset.py
+    deps:
+      - data/raw/parallel-corpus
+    params:
+      - data.train_split
+      - data.val_split
+      - data.test_split
+    outs:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - data/processed/test.parquet
+
+  train:
+    cmd: python scripts/training/train_translator.py --config configs/training.yaml
+    deps:
+      - data/processed/train.parquet
+      - data/processed/val.parquet
+      - src/models/translation_model.py
+    params:
+      - training.batch_size
+      - training.learning_rate
+      - training.epochs
+      - model.architecture
+      - model.hidden_size
+    outs:
+      - models/translator.pt
+    metrics:
+      - metrics/train_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python scripts/evaluation/evaluate.py --model models/translator.pt
+    deps:
+      - models/translator.pt
+      - data/processed/test.parquet
+    metrics:
+      - metrics/eval_metrics.json:
+          cache: false
+
+  register:
+    cmd: python scripts/mlflow/register_model.py --run-id ${RUN_ID}
+    deps:
+      - models/translator.pt
+      - metrics/eval_metrics.json
+    params:
+      - registry.stage
+      - registry.model_name

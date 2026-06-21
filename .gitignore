@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+reports/
+coverage/
+.coverage
+*.coverage
+htmlcov/
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Data
+data/
+*.db
+*.sqlite
+
+# Config (local overrides)
+config/local/
+.env
+.env.local
+*.local
+
+# Logs
+*.log
+logs/
+
+# Mypy
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# Qodo
+.qodo/
+
+# Generated
+nul
+test_payload.json
+
+# Node.js
+web/node_modules/
+web/.next/
+web/out/

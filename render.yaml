@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: universal-ai-layer
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python main.py --mode web --host 0.0.0.0 --port 8080
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHONUNBUFFERED
+        value: "1"
+    plan: starter
+    region: singapore
+    numInstances: 1
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - src/**
+        - main.py
+        - Dockerfile
+        - pyproject.toml
+
+  - type: cron
+    name: universal-ai-benchmark
+    env: docker
+    schedule: "0 6 * * 1"  # Weekly on Monday 6AM
+    dockerCommand: python main.py --mode benchmark --samples 500
+    plan: starter

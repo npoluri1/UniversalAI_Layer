@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniversalAI Layer - Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+/* Tabs */
+.tabs{display:flex;background:#1e293b;border-bottom:1px solid #334155;padding:0 30px;gap:4px}
+.tab{padding:12px 24px;cursor:pointer;color:#64748b;font-size:13px;font-weight:500;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:#94a3b8}
+.tab.active{color:#60a5fa;border-bottom-color:#60a5fa}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.header{background:#1e293b;padding:16px 30px;border-bottom:1px solid #334155}
+.header-top{display:flex;align-items:center;justify-content:space-between}
+.header h1{color:#60a5fa;font-size:22px;display:flex;align-items:center;gap:10px}
+.header h1 small{color:#94a3b8;font-size:12px;font-weight:400}
+.subtitle{color:#94a3b8;font-size:12px;margin-top:2px}
+.refresh-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 30px 0;color:#64748b;font-size:12px}
+.refresh-bar .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:6px;animation:pulse 2s infinite}
+#countdown{color:#60a5fa;font-weight:600}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+/* Metric Cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding:16px 30px}
+.card{background:#1e293b;border-radius:10px;padding:16px;border:1px solid #334155;transition:border-color .2s}
+.card:hover{border-color:#60a5fa}
+.card h3{color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.card .value{font-size:28px;font-weight:700;color:#f1f5f9}
+.card .value.green{color:#34d399}
+.card .value.yellow{color:#fbbf24}
+.card .value.red{color:#f87171}
+.card .value.blue{color:#60a5fa}
+.card .value.purple{color:#a78bfa}
+.card .sub{color:#64748b;font-size:11px;margin-top:3px}
+/* Section Titles */
+.section-title{color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:12px 30px 6px;display:flex;align-items:center;gap:8px}
+.section-title .badge{background:#334155;color:#94a3b8;padding:1px 8px;border-radius:10px;font-size:10px}
+/* Agent Grid */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px;padding:0 30px 16px}
+.agent-card{background:#1e293b;border-radius:8px;padding:12px;border:1px solid #334155;font-size:12px}
+.agent-card .name{color:#60a5fa;font-weight:600;font-size:13px}
+.agent-card .status{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500;margin:3px 0}
+.agent-card .status.idle{background:#334155;color:#94a3b8}
+.agent-card .status.processing{background:#1e3a5f;color:#60a5fa}
+.agent-card .status.completed{background:#064e3b;color:#34d399}
+.agent-card .status.failed{background:#7f1d1d;color:#fca5a5}
+.agent-card .stat{color:#94a3b8;font-size:10px;margin-top:2px}
+.agent-card .stat b{color:#e2e8f0}
+/* API Explorer */
+.api-categories{display:flex;gap:8px;padding:12px 30px;flex-wrap:wrap}
+.api-cat-btn{padding:6px 14px;border-radius:6px;border:1px solid #334155;background:transparent;color:#94a3b8;cursor:pointer;font-size:12px;transition:all .2s}
+.api-cat-btn:hover{border-color:#60a5fa;color:#60a5fa}
+.api-cat-btn.active{background:#1e3a5f;border-color:#60a5fa;color:#60a5fa}
+.api-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;padding:0 30px 20px}
+.api-card{background:#1e293b;border-radius:10px;border:1px solid #334155;overflow:hidden;transition:border-color .2s}
+.api-card:hover{border-color:#60a5fa}
+.api-card-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;gap:8px}
+.api-card-header .method{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase}
+.api-card-header .method.get{background:#1e3a5f;color:#60a5fa}
+.api-card-header .method.post{background:#064e3b;color:#34d399}
+.api-card-header .path{font-family:monospace;font-size:12px;color:#e2e8f0;flex:1}
+.api-card-header .summary{color:#94a3b8;font-size:11px;text-align:right;flex-shrink:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-card-header .cat-badge{font-size:9px;color:#64748b;background:#334155;padding:1px 6px;border-radius:4px}
+.api-card-body{display:none;padding:0 16px 12px;border-top:1px solid #334155;padding-top:10px}
+.api-card-body.open{display:block}
+.api-param{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.api-param label{color:#94a3b8;font-size:11px;min-width:80px}
+.api-param input,.api-param textarea{background:#0f172a;border:1px solid #334155;border-radius:4px;color:#e2e8f0;padding:6px 10px;font-size:12px;flex:1;font-family:monospace}
+.api-param input:focus,.api-param textarea:focus{outline:none;border-color:#60a5fa}
+.api-param textarea{min-height:36px;resize:vertical}
+.api-actions{display:flex;gap:8px;margin-top:8px}
+.api-btn{padding:6px 16px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:500;transition:all .2s}
+.api-btn.primary{background:#2563eb;color:#fff}
+.api-btn.primary:hover{background:#1d4ed8}
+.api-btn.secondary{background:#334155;color:#94a3b8}
+.api-btn.secondary:hover{background:#475569;color:#e2e8f0}
+.api-response{margin-top:8px;background:#0f172a;border-radius:6px;padding:10px;font-family:monospace;font-size:11px;max-height:200px;overflow:auto;white-space:pre-wrap;color:#34d399;display:none;border:1px solid #334155}
+.api-response.error{color:#f87171}
+.api-response.show{display:block}
+/* Status bar */
+.status-bar{display:flex;align-items:center;gap:16px;padding:8px 30px;background:#0f172a;border-top:1px solid #334155;font-size:11px;color:#64748b;flex-wrap:wrap}
+.status-item{display:flex;align-items:center;gap:4px}
+.status-dot{width:6px;height:6px;border-radius:50%}
+.status-dot.green{background:#34d399}
+.status-dot.yellow{background:#fbbf24}
+.status-dot.red{background:#f87171}
+/* Config section */
+.config-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0 30px 20px}
+.config-card{background:#1e293b;border-radius:8px;padding:14px;border:1px solid #334155}
+.config-card h4{color:#60a5fa;font-size:13px;margin-bottom:8px}
+.config-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid #1e293b}
+.config-row .key{color:#94a3b8}
+.config-row .val{color:#e2e8f0;font-family:monospace;font-size:11px}
+/* Top nav links */
+.top-links{display:flex;gap:12px;align-items:center}
+.top-links a{color:#64748b;text-decoration:none;font-size:12px;transition:color .2s}
+.top-links a:hover{color:#60a5fa}
+/* Toasts */
+.toast{position:fixed;bottom:20px;right:20px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:12px 16px;font-size:12px;color:#34d399;opacity:0;transition:opacity .3s;z-index:100;max-width:400px}
+.toast.show{opacity:1}
+.toast.error{color:#f87171;border-color:#7f1d1d}
+/* Responsive */
+@media(max-width:768px){
+ .grid{grid-template-columns:1fr 1fr;padding:12px 16px}
+ .agents-grid{grid-template-columns:1fr 1fr;padding:0 16px 12px}
+ .api-list{grid-template-columns:1fr;padding:0 16px 12px}
+ .header{padding:12px 16px}
+ .tabs{padding:0 16px;overflow-x:auto}
+ .tab{padding:10px 16px;font-size:12px}
+ .config-grid{padding:0 16px 12px}
+ .section-title{padding:12px 16px 6px}
+ .refresh-bar{padding:8px 16px 0}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+<div class="header-top">
+<h1>⚡ UniversalAI Layer <small id="uptime">— loading...</small></h1>
+<div class="top-links">
+<a href="/">Home</a>
+<a href="/docs">Swagger</a>
+<a href="/health" target="_blank">Health</a>
+<a href="/monitor" target="_blank">Monitor API</a>
+</div>
+</div>
+<div class="subtitle">Real-time multi-agent AI translation system · 15 specialized agents · 25+ languages</div>
+</div>
+
+<div class="refresh-bar">
+<span><span class="dot"></span> <span id="live-status">Live</span></span>
+<span>Auto-refresh in <span id="countdown">10</span>s</span>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+<div class="tab active" data-tab="overview">📊 Overview</div>
+<div class="tab" data-tab="apis">🔌 APIs</div>
+<div class="tab" data-tab="agents">🤖 Agents</div>
+<div class="tab" data-tab="config">⚙️ Config</div>
+</div>
+
+<!-- Tab: Overview -->
+<div class="tab-content active" id="tab-overview">
+<div class="grid" id="metrics-grid">
+<div class="card"><h3>Total Requests</h3><div class="value blue" id="total-requests">—</div><div class="sub" id="requests-sub"></div></div>
+<div class="card"><h3>Avg Response</h3><div class="value yellow" id="avg-latency">—</div><div class="sub" id="latency-sub"></div></div>
+<div class="card"><h3>Error Rate</h3><div class="value green" id="error-rate">—</div><div class="sub" id="errors-sub"></div></div>
+<div class="card"><h3>Active Agents</h3><div class="value blue" id="active-agents">—</div><div class="sub" id="agents-sub"></div></div>
+<div class="card"><h3>Uptime</h3><div class="value green" id="uptime-val">—</div><div class="sub" id="uptime-sub"></div></div>
+<div class="card"><h3>Translations</h3><div class="value blue" id="translations">—</div><div class="sub" id="translations-sub"></div></div>
+<div class="card"><h3>Languages</h3><div class="value green" id="languages">—</div><div class="sub">25 supported</div></div>
+<div class="card"><h3>Pipelines</h3><div class="value yellow" id="pipelines">—</div><div class="sub" id="pipelines-sub"></div></div>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-title">⚡ Quick Actions <span class="badge">Try instantly</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
+<div class="card" style="cursor:pointer" onclick="switchTab('apis'); filterCategory('Translation')">
+<h3>🔤 Translate Text</h3>
+<div class="value purple" style="font-size:18px">Translate</div>
+<div class="sub">English → 25 languages · Click to test</div>
+</div>
+<div class="card" style="cursor:pointer" onclick="switchTab('apis'); filterCategory('RAG')">
+<h3>📚 Search Knowledge</h3>
+<div class="value purple" style="font-size:18px">RAG Search</div>
+<div class="sub">Semantic search across 6 indexed docs · Click to test</div>
+</div>
+<div class="card" style="cursor:pointer" onclick="switchTab('apis'); filterCategory('Video')">
+<h3>🎬 Analyze Video</h3>
+<div class="value purple" style="font-size:18px">Video Analysis</div>
+<div class="sub">Scene detection, codec analysis · Click to test</div>
+</div>
+<div class="card" style="cursor:pointer" onclick="switchTab('apis'); filterCategory('LangGraph')">
+<h3>🧠 LangGraph Chain</h3>
+<div class="value purple" style="font-size:18px">AI Pipeline</div>
+<div class="sub">Translation + Analysis + Moderation · Click to test</div>
+</div>
+</div>
+
+<div class="section-title">🤖 Agent Status <span class="badge" id="agent-count-badge">15 agents</span></div>
+<div class="agents-grid" id="agents-grid"><div style="color:#64748b;padding:20px;text-align:center">Loading agent data...</div></div>
+</div>
+
+<!-- Tab: APIs -->
+<div class="tab-content" id="tab-apis">
+<div class="section-title">🔌 API Explorer <span class="badge" id="api-count-badge">24 endpoints</span></div>
+<div class="api-categories" id="api-categories"></div>
+<div class="api-list" id="api-list"></div>
+</div>
+
+<!-- Tab: Agents -->
+<div class="tab-content" id="tab-agents">
+<div class="section-title">🤖 All Agents <span class="badge">15 agents</span></div>
+<div class="agents-grid" id="agents-grid-full" style="padding:0 30px 16px"><div style="color:#64748b;padding:20px;text-align:center">Loading...</div></div>
+<div class="section-title">📊 Pipeline Stages <span class="badge">10 stages</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:0 30px 16px">
+<div class="card"><h3>Input</h3><div class="value purple" style="font-size:16px">📥</div><div class="sub">Source ingestion</div></div>
+<div class="card"><h3>Speech</h3><div class="value purple" style="font-size:16px">🎤</div><div class="sub">ASR / TTS</div></div>
+<div class="card"><h3>Context</h3><div class="value purple" style="font-size:16px">📝</div><div class="sub">Context analysis</div></div>
+<div class="card"><h3>Translation</h3><div class="value purple" style="font-size:16px">🌐</div><div class="sub">NMT engine</div></div>
+<div class="card"><h3>Emotion</h3><div class="value purple" style="font-size:16px">😊</div><div class="sub">Emotion preserve</div></div>
+<div class="card"><h3>Voice</h3><div class="value purple" style="font-size:16px">🗣️</div><div class="sub">Voice clone</div></div>
+<div class="card"><h3>Lip Sync</h3><div class="value purple" style="font-size:16px">👄</div><div class="sub">Lip sync</div></div>
+<div class="card"><h3>Stream</h3><div class="value purple" style="font-size:16px">📡</div><div class="sub">Streaming out</div></div>
+<div class="card"><h3>Robotics</h3><div class="value purple" style="font-size:16px">🤖</div><div class="sub">Edge robotics</div></div>
+<div class="card"><h3>Completed</h3><div class="value purple" style="font-size:16px">✅</div><div class="sub">Pipeline done</div></div>
+</div>
+</div>
+
+<!-- Tab: Config -->
+<div class="tab-content" id="tab-config">
+<div class="section-title">⚙️ System Configuration <span class="badge" id="config-env-badge">dev</span></div>
+<div class="config-grid" id="config-grid"><div style="color:#64748b;padding:20px;text-align:center">Loading config...</div></div>
+</div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+<div class="status-item"><span class="status-dot green"></span> System Online</div>
+<div class="status-item" id="server-version">Version: —</div>
+<div class="status-item" id="server-languages">Languages: —</div>
+<div class="status-item" id="server-latency">Latency target: —</div>
+<div class="status-item" id="server-log-level">Log level: —</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== STATE ======
+const API = '/monitor';
+const ENDPOINTS_API = '/api/endpoints';
+const CONFIG_API = '/api/config';
+let countdown = 10;
+let endpointData = [];
+let activeFilter = 'all';
+
+// ====== TABS ======
+document.querySelectorAll('.tab').forEach(tab => {
+ tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+ });
+});
+function switchTab(name){
+ document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+ document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+ const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+ if(tab) tab.classList.add('active');
+ const tc = document.getElementById('tab-' + name);
+ if(tc) tc.classList.add('active');
+}
+
+// ====== TOAST ======
+function showToast(msg, isError){
+ const t = document.getElementById('toast');
+ t.textContent = msg;
+ t.className = 'toast show' + (isError ? ' error' : '');
+ setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ====== METRIC CARDS ======
+function updateCard(id, value, cls, sub){
+ const el=document.getElementById(id); if(!el) return;
+ el.textContent=value!==undefined&&value!==null?value:'—';
+ if(cls) el.className='value '+cls;
+}
+
+// ====== ENDPOINTS EXPLORER ======
+async function loadEndpoints(){
+ try{
+  const r = await fetch(ENDPOINTS_API);
+  if(!r.ok) throw new Error('Failed');
+  const d = await r.json();
+  endpointData = d.endpoints || [];
+  renderApiExplorer();
+ }catch(e){ console.error('Endpoints load error:', e); }
+}
+
+function filterCategory(cat){
+ activeFilter = cat;
+ document.querySelectorAll('.api-cat-btn').forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.cat === cat);
+ });
+ renderApiList();
+}
+
+function renderApiExplorer(){
+ const cats = [...new Set(endpointData.map(e => e.category))];
+ const catContainer = document.getElementById('api-categories');
+ catContainer.innerHTML = '<button class="api-cat-btn active" data-cat="all" onclick="filterCategory(\'all\')">All</button>' +
+  cats.map(c => `<button class="api-cat-btn" data-cat="${c}" onclick="filterCategory('${c}')">${c}</button>`).join('');
+ renderApiList();
+}
+
+function renderApiList(){
+ const filtered = activeFilter === 'all' ? endpointData : endpointData.filter(e => e.category === activeFilter);
+ const container = document.getElementById('api-list');
+ container.innerHTML = filtered.map((ep, i) => {
+  const params = ep.params ? Object.entries(ep.params).map(([k,v]) =>
+   `<div class="api-param"><label>${k}</label><input type="text" id="param-${i}-${k}" placeholder="${v}" value="${(ep.example && ep.example[k]) || ''}"></div>`
+  ).join('') : '';
+  const exStr = ep.example ? JSON.stringify(ep.example, null, 1) : '{}';
+  return `<div class="api-card">
+   <div class="api-card-header" onclick="toggleApiBody(this)">
+    <span class="method ${ep.method.toLowerCase()}">${ep.method}</span>
+    <span class="path">${ep.path}</span>
+    <span class="cat-badge">${ep.category}</span>
+    <span class="summary">${ep.summary}</span>
+    <span style="color:#64748b;font-size:11px">▾</span>
+   </div>
+   <div class="api-card-body">
+    ${params}
+    <div class="api-actions">
+     <button class="api-btn primary" onclick="callApi(this, ${i})">▶ Run</button>
+     <button class="api-btn secondary" onclick="fillExample(${i})">📋 Fill example</button>
+    </div>
+    <div class="api-response" id="response-${i}"></div>
+   </div>
+  </div>`;
+ }).join('');
+}
+
+function toggleApiBody(header){
+ const body = header.nextElementSibling;
+ body.classList.toggle('open');
+}
+
+function fillExample(idx){
+ const ep = endpointData[idx];
+ if(!ep.example) return;
+ Object.entries(ep.example).forEach(([k,v]) => {
+  const el = document.getElementById(`param-${idx}-${k}`);
+  if(el) el.value = typeof v === 'object' ? JSON.stringify(v) : v;
+ });
+ showToast(`📋 Filled example for ${ep.path}`);
+}
+
+async function callApi(btn, idx){
+ const ep = endpointData[idx];
+ const respEl = document.getElementById('response-' + idx);
+ respEl.className = 'api-response show';
+ respEl.textContent = '⏳ Calling ' + ep.method + ' ' + ep.path + '...';
+
+ // Build request body from params
+ const body = {};
+ if(ep.params){
+  Object.keys(ep.params).forEach(k => {
+   const el = document.getElementById(`param-${idx}-${k}`);
+   if(el && el.value){
+    try { body[k] = JSON.parse(el.value); } catch(e) { body[k] = el.value; }
+   }
+  });
+ }
+
+ try{
+  const url = ep.method === 'GET' ? ep.path + '?' + new URLSearchParams(body) : ep.path;
+  const options = {
+   method: ep.method,
+   headers: {'Content-Type': 'application/json'},
+  };
+  if(ep.method === 'POST') options.body = JSON.stringify(body);
+
+  const start = performance.now();
+  const r = await fetch(url, options);
+  const elapsed = (performance.now() - start).toFixed(0);
+  const data = await r.json();
+
+  respEl.className = 'api-response show' + (r.ok ? '' : ' error');
+  respEl.textContent = `HTTP ${r.status} (${elapsed}ms)\n${JSON.stringify(data, null, 2)}`;
+  showToast(`✅ ${ep.method} ${ep.path} → ${r.status} (${elapsed}ms)`);
+ }catch(e){
+  respEl.className = 'api-response show error';
+  respEl.textContent = '❌ Error: ' + e.message;
+  showToast('❌ ' + ep.path + ' failed: ' + e.message, true);
+ }
+}
+
+// ====== CONFIG ======
+async function loadConfig(){
+ try{
+  const r = await fetch(CONFIG_API);
+  if(!r.ok) throw new Error('Failed');
+  const d = await r.json();
+  const grid = document.getElementById('config-grid');
+  grid.innerHTML = `<div class="config-card">
+   <h4>Application</h4>
+   <div class="config-row"><span class="key">Name</span><span class="val">${d.app_name}</span></div>
+   <div class="config-row"><span class="key">Version</span><span class="val">${d.version}</span></div>
+   <div class="config-row"><span class="key">Debug</span><span class="val">${d.debug}</span></div>
+   <div class="config-row"><span class="key">Log Level</span><span class="val">${d.log_level}</span></div>
+  </div>
+  <div class="config-card">
+   <h4>Performance</h4>
+   <div class="config-row"><span class="key">Latency Target</span><span class="val">${d.target_latency_ms}ms</span></div>
+   <div class="config-row"><span class="key">Buffer Size</span><span class="val">${d.streaming_buffer_size}</span></div>
+   <div class="config-row"><span class="key">Robotics</span><span class="val">${d.robotics_enabled ? '✅ Enabled' : '❌ Disabled'}</span></div>
+  </div>
+  <div class="config-card">
+   <h4>Languages (${d.supported_languages.length})</h4>
+   <div class="config-row"><span class="key">Supported</span><span class="val">${d.supported_languages.join(', ')}</span></div>
+  </div>`;
+
+  // Update status bar
+  document.getElementById('server-version').innerHTML = 'Version: <b>' + d.version + '</b>';
+  document.getElementById('server-languages').innerHTML = 'Languages: <b>' + d.supported_languages.length + '</b>';
+  document.getElementById('server-latency').innerHTML = 'Latency: <b>' + d.target_latency_ms + 'ms</b>';
+  document.getElementById('server-log-level').innerHTML = 'Log: <b>' + d.log_level + '</b>';
+ }catch(e){ console.error('Config load error:', e); }
+}
+
+// ====== MONITOR DATA ======
+async function fetchData(){
+ try{
+  const r=await fetch(API); if(!r.ok) throw new Error(r.status);
+  const d=await r.json(); const s=d.system;
+
+  updateCard('total-requests',s.total_requests?.toLocaleString(),'blue',s.total_errors>0?s.total_errors+' errors':'');
+  updateCard('avg-latency',s.avg_response_time_ms+'ms','yellow','p95: '+s.p95_response_time_ms+'ms · p99: '+s.p99_response_time_ms+'ms');
+  updateCard('error-rate',s.error_rate+'%',s.error_rate>5?'red':s.error_rate>1?'yellow':'green',s.total_errors+' total');
+  updateCard('active-agents',(s.active_agents||0)+'/'+(s.total_agents||0),'blue',(s.total_agents||0)+' registered');
+  updateCard('uptime-val',s.uptime_formatted||Math.floor((s.uptime_seconds||0)/60)+'m','green','');
+  updateCard('translations',s.translations_completed?.toLocaleString(),'blue','');
+  updateCard('languages',s.languages_served||25,'green','');
+
+  const pipelineCount = (s.active_pipelines || 0) + (d.pipelines ? Object.keys(d.pipelines).length : 0);
+  updateCard('pipelines',pipelineCount,'yellow','');
+
+  document.getElementById('uptime').textContent='— Uptime: '+(s.uptime_formatted||'0m');
+  document.getElementById('uptime-sub').textContent=Math.floor(s.uptime_seconds||0)+' seconds';
+
+  // Agent count badge
+  document.getElementById('agent-count-badge').textContent = (d.agents ? d.agents.length : 0) + ' agents';
+
+  // Render agent grids (both overview and full)
+  renderAgentGrid('agents-grid', d.agents || []);
+  renderAgentGrid('agents-grid-full', d.agents || []);
+
+ }catch(e){console.error('Dashboard fetch error:',e);
+  document.getElementById('agents-grid').innerHTML='<div style="color:#f87171;padding:20px;text-align:center;grid-column:1/-1">⚠️ Failed to load data. Retrying...</div>';
+  document.getElementById('live-status').textContent='⚠️ Connection issue';
+ }
+}
+
+function renderAgentGrid(containerId, agents){
+ const grid=document.getElementById(containerId); if(!grid) return;
+ grid.innerHTML='';
+ if(!agents || agents.length===0){
+  grid.innerHTML='<div style="color:#64748b;padding:20px;text-align:center;grid-column:1/-1">No agent data yet — make API requests to populate</div>';
+  return;
+ }
+ agents.forEach(a=>{
+  const card=document.createElement('div'); card.className='agent-card';
+  card.innerHTML='<div class=name>'+a.role+'</div>'+
+   '<div class=status '+a.status+'>'+a.status+'</div>'+
+   '<div class=stat>Processed: <b>'+a.total_processed+'</b></div>'+
+   '<div class=stat>Errors: <b>'+a.error_count+'</b> ('+a.error_rate+'%)</div>'+
+   '<div class=stat>Avg time: <b>'+a.avg_processing_time_ms+'ms</b></div>';
+  grid.appendChild(card);
+ });
+}
+
+// ====== TICK ======
+function tick(){
+ countdown--;
+ document.getElementById('countdown').textContent=countdown;
+ if(countdown<=0){countdown=10;fetchData()}
+}
+
+// ====== INIT ======
+fetchData();
+loadEndpoints();
+loadConfig();
+setInterval(tick,1000);
+</script>
+</body>
+</html>

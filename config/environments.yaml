@@ -1,0 +1,117 @@
+environments:
+  dev:
+    name: Development
+    description: Local development with hot-reload
+    docker_target: dev
+    host: 0.0.0.0
+    port: 8080
+    debug: true
+    auto_reload: true
+    log_level: DEBUG
+    sqlite_path: data/universal_ai_dev.db
+    cors_origins: ["*"]
+    rate_limit: 1000
+    features:
+      live_audio: true
+      simulation_mode: true
+
+  staging:
+    name: Staging
+    description: Pre-production validation
+    docker_target: staging
+    host: 0.0.0.0
+    port: 8080
+    debug: false
+    auto_reload: false
+    log_level: INFO
+    sqlite_path: /data/universal_ai.db
+    cors_origins: ["https://staging.universal-ai.app"]
+    rate_limit: 200
+    features:
+      live_audio: true
+      simulation_mode: false
+    scaling:
+      min_instances: 1
+      max_instances: 5
+
+  production:
+    name: Production
+    description: Production environment
+    docker_target: prod
+    host: 0.0.0.0
+    port: 8080
+    debug: false
+    auto_reload: false
+    log_level: WARNING
+    sqlite_path: /data/universal_ai.db
+    cors_origins: ["https://universal-ai.app", "https://www.universal-ai.app"]
+    rate_limit: 60
+    features:
+      live_audio: true
+      simulation_mode: false
+    scaling:
+      min_instances: 2
+      max_instances: 10
+    health_check:
+      path: /health
+      interval_seconds: 30
+      timeout_seconds: 10
+      retries: 3
+    deployment:
+      strategy: blue_green  # Options: rolling, blue_green, canary
+      canary_percentage: 10
+
+cloud_providers:
+  aws:
+    region: ap-southeast-1
+    ecr_repository: universal-ai-layer
+    ecs_cluster: universal-ai-cluster
+    ecs_service: universal-ai-service
+    task_cpu: 1024
+    task_memory: 2048
+    desired_count: 2
+    health_check_path: /health
+
+  gcp:
+    project_id: universal-ai-layer
+    region: asia-southeast1
+    service_name: universal-ai-layer
+    cloud_run:
+      cpu: 2
+      memory: 2Gi
+      max_instances: 10
+      min_instances: 1
+      concurrency: 80
+
+  azure:
+    resource_group: universal-ai-rg
+    location: southeastasia
+    app_name: universal-ai-layer
+    acr_name: universalailayer
+    plan_sku: P1v3
+
+serverless:
+  render:
+    service_name: universal-ai-layer
+    region: singapore
+    plan: starter
+
+  vercel:
+    project_name: universal-ai-layer
+    framework: nextjs
+
+  railway:
+    service_name: universal-ai-layer
+    region: asia-southeast1
+
+mlops:
+  tracking_uri: http://mlflow.universal-ai.internal:5000
+  model_registry: universal-translator
+  feature_store: translation_features
+  experiment_name: universal-ai-layer
+  auto_log: true
+
+monitoring:
+  metrics_port: 9090
+  health_endpoint: /health
+  log_level: INFO

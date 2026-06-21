@@ -1,0 +1,28 @@
+mlflow:
+  tracking_uri: "http://mlflow.universal-ai.internal:5000"
+  experiment_name: "universal-ai-layer"
+  artifact_location: "s3://universal-ai-mlflow/artifacts"
+
+  registry:
+    model_registry_uri: "databricks-uc://universal-ai-catalog"
+    default_model: "UniversalTranslator"
+    stages:
+      - "staging"
+      - "production"
+      - "archived"
+
+  tracking:
+    auto_log: true
+    log_models: true
+    log_datasets: true
+    log_input_examples: true
+    log_signatures: true
+
+  datasets:
+    - name: "parallel-corpus-en-hi"
+      source: "s3://universal-ai-data/corpora/en-hi-parquet"
+      version: "v1.0"
+      profile: "large"
+    - name: "parallel-corpus-en-ta"
+      source: "s3://universal-ai-data/corpora/en-ta-parquet"
+      version: "v1.0"
