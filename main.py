@@ -50,7 +50,7 @@ logger = logging.getLogger("main")
 def main():
     mode_choices = ["demo", "chat", "pipeline", "visualize", "agents", "test",
                     "all", "agi", "quantum", "hpc", "neural", "projection", "matrix",
-                    "web", "benchmark", "rag", "mcp", "video", "langgraph"]
+                    "web", "benchmark", "rag", "mcp", "video", "langgraph", "dashboard"]
     parser = argparse.ArgumentParser(
         description="UniversalAI_Layer — Real-Time AI Language Layer",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -97,10 +97,11 @@ Languages: {', '.join(f'{k}={v}' for k, v in list(LANGUAGES.items())[:10])}...
         "test": run_tests,
         "web": run_web,
         "benchmark": run_benchmark,
+        "dashboard": run_dashboard,
     }
 
     if args.mode in modes:
-        modes[args.mode](args) if args.mode in ("web", "benchmark") else modes[args.mode]()
+        modes[args.mode](args) if args.mode in ("web", "benchmark", "dashboard") else modes[args.mode]()
         return
 
     if args.mode == "demo":
@@ -283,6 +284,20 @@ def run_web(args):
     if args.live:
         print("  Live audio streaming mode enabled")
     run_web_server(args.host, args.port)
+
+
+def run_dashboard(args):
+    import uvicorn
+    from fastapi import FastAPI
+    from dashboard_plugin import mount_dashboard
+
+    dashboard_app = FastAPI(title="UniversalAI Layer Dashboard")
+    mount_dashboard(dashboard_app, "UniversalAI_Layer", "Universal AI Language Layer Enterprise Dashboard")
+    host = getattr(args, "host", "0.0.0.0")
+    port = getattr(args, "port", 8501)
+    print(f"  Dashboard: http://{host}:{port}/dashboard")
+    print(f"  API:       http://{host}:{port}/api/dashboard/health")
+    uvicorn.run(dashboard_app, host=host, port=port)
 
 
 def run_benchmark(args):
